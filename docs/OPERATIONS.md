@@ -1,35 +1,51 @@
-# Üzemeltetési szerződés
+# Operations contract
 
-## Aktiválás
+[Documentation](README.md) · [Commands](COMMANDS.md) · [Testing](TESTING.md)
 
-`ProfessionServices.Enable=0` az alapérték. A migrációt a cél characters adatbázisra, külön engedélyezett telepítés során kell alkalmazni. A modul nem telepít sémát magától. A meglévő `CharacterDatabaseInfo` és `PlayerbotsDatabaseInfo` kapcsolatot használja, saját prepared statement kapcsolatokkal. A migráció v1 verziót jelöl; ismeretlen vagy hiányzó séma esetén nincs alkalmazás.
+## Activation and permissions
 
-`ProfessionServices.MinimumSecurity`: 2 vagy 3, alapérték 3. A SOAP hitelesítésből származó realm/account/security kontextust használjuk. Az argumentumok nem helyettesíthetik a hitelesített szereplőt. A státuszlekérés és a sorban álló kérés törlése kikapcsolt modul mellett is elérhető.
+`ProfessionServices.Enable=0` is the default. Apply the migration to the target characters database during a separately authorized deployment. The module does not install its schema automatically. It uses the existing `CharacterDatabaseInfo` and `PlayerbotsDatabaseInfo` settings through its own prepared-statement connections. The schema version is 1; an unknown or missing schema prevents execution.
 
-`profession capabilities` adja vissza az engedélyezési, séma- és katalógusállapotot. Hibás vagy hiányzó botadatbázis nem jelent emberi jogosultságot. A szolgáltatást csak egészséges katalógussal szabad külső vásárlási folyamatba bekötni.
+`ProfessionServices.MinimumSecurity` accepts 2 or 3 and defaults to 3. The trusted realm/account/security context comes from SOAP authentication or the native command source. Arguments cannot replace that authenticated principal. Status reads and cancellation of queued requests remain available while the module is disabled.
 
-## Katalógus
+`profession capabilities` reports enablement, schema and catalog readiness. Missing or unavailable bot identity data never establishes human eligibility. Connect another service to mutations only after checking capability and catalog health.
 
-A modul indításkor a betöltött trainer-, spell-, skill-line- és item-adatokból, illetve a world adatbázis megszerzési tábláiból épít katalógust. A receptekhez tényleges acquisition-bejegyzést követelünk; az item_template puszta jelenléte nem elegendő. A kizárásokat a preview tételesen jelzi. A nem tanítható, automatikus skill-ability és nem recept jellegű bejegyzések nem kerülnek crafting receptként a csomagba.
+## Catalog and eligibility
 
-A kiegészítő szakmaképességek külön `plannedAbilities` / `learnedAbilities` listába kerülnek. Nincs automatikus specializáció mindkét ágról. A cél szakma felfelé és lefelé mutató spell-előfeltételei sorrendben oldódnak fel; hiányzó vagy körkörös előfeltétel kimarad.
+At startup, the module builds its catalog from loaded trainer, spell, skill-line and item data, plus acquisition tables in the world database. A recipe needs an acquisition record: presence in `item_template` alone is insufficient. The preview lists exclusions individually. Automatic skill abilities and non-recipe entries are not classified as crafting recipes.
 
-A katalógus hash a rendezett, duplikációmentes acquisition-listákhoz kötött. World-adatok futás közbeni reloadja helyett a modul első változatánál ellenőrzött worldserver-újraindítás szükséges; a korábbi hashhez kötött várakozó kérés változott katalógussal elutasított lesz.
+Supporting profession abilities have separate `plannedAbilities` / `learnedAbilities` lists. Mutually exclusive specialization branches are not taught together. Existing compatible specializations are preserved; an incompatible selection is rejected without unlearning the existing branch. Recipe spell prerequisites resolve in dependency order; missing or cyclic dependencies remain excluded.
 
-Ha a szakmai achievementek lehetséges függőségi körében egyedi mail/item jutalom jelenik meg, a modul lezárja a katalógust `ACHIEVEMENT_MAIL_REQUIRES_REVIEW` hibával. Így egy külön natív mail-tranzakció nem kerülhet a modul atomikus mentésén kívülre. Az alap WotLK normál profession achievementek és title jutalmak a natív útvonalon működnek.
+The catalog hash binds sorted, deduplicated acquisition paths. The first version requires a controlled worldserver restart to rebuild the catalog after world-data changes. A queued request bound to an earlier hash is rejected if the catalog changes.
 
-## Helyreállítás
+Only a normal human-client session can execute a request. Bot accounts and managed bot identities are excluded, and an attached lifecycle AI also excludes an active SelfBot. Offline checks identify candidates; authoritative human eligibility is established again at login.
 
-Állapotok: `queued`, `applying`, `completed`, `no_changes`, `cancelled`, `rejected`, `failed`. A `reconciling` nézet az olyan végrehajtást jelöli, amelynek kimenetele még nem bizonyított. A sorban állás nem befejezés; a transport szintű SOAP-siker sem helyettesíti a JSON nyugtát.
+## Achievements
 
-Csak `queued` kérés törölhető. Törlés után a nyugta `unusedProven=true`. A hiba utáni `failed` állapot csak bizonyított adatbázis-visszagörgetés és memóriavisszaállítás után írható. Adatbázis-elérhetetlenség, ismeretlen COMMIT, timeout vagy elveszett SOAP-válasz önmagában nem bizonyít fel nem használt szolgáltatást.
+Ordinary profession achievements follow the native path. When the service raises a profession to 450, it persists an exclusion for the associated unearned profession realm-first achievements, keyed to the character's GUID and creation time. This uses existing module hooks and does not require a core patch.
 
-A befejezés markerét a karakterhatásokkal együtt mentjük. Elveszett COMMIT-nyugtánál egy zároló lekérdezés ellenőrzi a markert. Ha ez sem dönthető el, a modul mentés nélkül megszakítja az érintett belépést. Nem írjuk rá egy esetleg már befejezett tranzakcióra, hogy sikertelen volt.
+If a custom mail/item reward appears in the possible achievement dependency closure, the catalog closes with `ACHIEVEMENT_MAIL_REQUIRES_REVIEW`. This prevents a separate native mail transaction from escaping the module's atomic save. Standard WotLK ordinary profession achievements and title rewards retain their native behavior.
 
-Újraindításkor az `applying` marker befejezetlen tranzakciót jelent: a befejezett tranzakció ugyanis ugyanabban az adatbázisban `completed` vagy `no_changes` állapotot is írt volna. A saját realm ilyen kérései újból sorba állnak, auditbejegyzéssel. A már befejezett kérések változatlanok. Egy realmet párhuzamosan több worldserver nem írhat.
+## Queue and execution
 
-A `profession_service_jobs` / `profession_service_events` előzményeket és a realm-first kizárásokat meg kell őrizni az idempotencia élettartama alatt. Kérésazonosítót nem használunk újra más tartalomhoz. A modul eltávolítása vagy letiltása nem visszatérítés és nem a már megtanult szakma visszavonása.
+An accepted request is stored durably and waits for the next normal human login. An online target can be queued; normal dispatch does not log the player out. If the login state is unsafe for application, the request remains queued for a later login.
 
-## Kiadás
+Before mutation, the module revalidates the operator's current authority, account ownership, character creation time, human identity, catalog and frozen plan. A changed target or plan is rejected rather than silently replaced. One active request per character and realm is allowed. One active worldserver writer per realm is supported.
 
-Elfogadás előtt a feature ág ellenőrzött jelöltje készül. Elfogadás után saját `main` merge, integrált ellenőrzés, verziózott privát GitHub Release, csomag/SHA256 és visszatöltéses ellenőrzés következik. Core-, Playerbots-, portal- és deploy-kiadás nem része ennek a modulnak.
+The native executor captures the relevant in-memory state, teaches the planned ranks/spells, sets the pure skill to 450/450 when boosting, and verifies the postconditions. Skill, permanent spell changes, achievement/criteria/title changes, realm-first exclusions and the final receipt are written in one InnoDB transaction. It does not invoke a full `Player::SaveToDB` or clear unrelated core dirty state.
+
+## Receipts and recovery
+
+Durable states are `queued`, `applying`, `completed`, `no_changes`, `cancelled`, `rejected` and `failed`. The `reconciling` view denotes an outcome that is not yet proven. Queue acceptance is not completion; transport-level SOAP success is not a substitute for the JSON receipt.
+
+Only `queued` requests can be cancelled. A confirmed cancellation has `unusedProven=true`. A mutation can enter `failed` only after a proven database rollback and in-memory restoration. Database unavailability, an unknown COMMIT, timeout or lost SOAP response alone never proves that a service was unused. Preflight errors with no admitted job are not durable job receipts.
+
+The completion marker is saved with the character effects. After a lost commit acknowledgement, a locking read checks that marker. If the outcome still cannot be established, the module aborts the affected login without saving. It does not overwrite a possibly completed transaction with a failure marker.
+
+At restart, an `applying` marker denotes a transaction that did not persist its completion marker: a committed application would have written `completed` or `no_changes` in the same database transaction. Such requests for the current realm return to `queued`, with an audit event. Already completed requests stay terminal.
+
+Retain `profession_service_jobs`, `profession_service_events` and achievement exclusions for the required idempotency lifetime. Do not reuse a request ID for a different payload. Removing or disabling the module does not refund a service or unlearn a granted profession.
+
+## Release and deployment
+
+The verified feature-branch candidate is presented for user acceptance. Acceptance is followed by integration into the own `main` branch, integrated checks, a versioned private GitHub Release, package/SHA256 verification and download verification. A Release does not authorize deployment. Core, Playerbots, portal and deployment releases are separate units.

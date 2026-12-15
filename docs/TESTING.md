@@ -1,50 +1,52 @@
-# Ellenőrzési jegyzőkönyv
+# Testing and acceptance record
 
-Dátum: 2026-12-15. Fejlesztési változat: 0.1.0-RC1.
+[Documentation](README.md) · [Contributing](../CONTRIBUTING.md) · [Operations](OPERATIONS.md)
 
-## Környezet és módszer
+Evidence date: **2026-12-15**. Development version: **0.1.0-RC1**.
 
-Windows worktree, elkülönített Debian/WSL forrásmásolat és Docker build. A core és Playerbots forráscommitjai a `compatibility.json` fájlban szerepelnek. Ezek munkapéldányai változatlanok. A modul minden C++ fordítási egysége és tesztje Clang 21.1.8-cal, C++20 módban fordult; a natív ellenőrzés `-Wall -Wextra -Werror` opciókat is használt, PCH nélkül.
+## Environment and method
 
-A változatlan core-/modul-objektumokhoz a rögzített fork korábbi buildjének külön másolata szolgált cache-ként. Az új modul, a generált modulbetöltő és az új tesztek újrafordultak, majd a worldserver és a natív unit_tests újralinkelődött. Ez nem teljes, cache nélküli core-újrafordítás. A Git-metaadat nélküli izolált snapshot bináris verziósztringje `Archived/unknown`; a forrásazonosságot az explicit commitok rögzítik.
+The checks used a Windows worktree, an isolated Debian/WSL source snapshot and Docker builds. The exact own core and Playerbots commits are recorded in [compatibility.json](../compatibility.json); their source checkouts were unchanged. Every module C++ translation unit and test was compiled with Clang 21.1.8 in C++20 mode. Native checks also used `-Wall -Wextra -Werror`, without PCH.
 
-Toolchain image: `sha256:8b3c5d69fc574753ed440f8888f8bbcfd8329b15414dfbfcb977472af09f729b`. Az eldobható ellenőrző konténerben ICU fejlesztői és Clang runtime csomagokat kellett pótolni. A Clang runtime keresési útvonalát az azonos 21.1.8-as csomaghoz igazítottuk. Termék-Dockerfile és deploy-forrás nem módosult.
+A separate copy of the pinned fork's previous build supplied unchanged core/module objects as a cache. All new module units, the generated module loader and the new tests were recompiled; `worldserver` and native `unit_tests` were relinked. This was not a complete cache-free core rebuild. The isolated snapshot has no usable Git metadata, so its binary revision string is `Archived/unknown`; explicit source commit pins establish the source identity.
 
-A MySQL 8.4.13 adatbázis külön, hálózati port nélkül futott. Neve `profession_services_test`; a fixture ezt kifejezetten megköveteli. Az adatbázistesztek a modul valódi prepared statement poolját használják. A karaktertáblák a core sémájából készültek, személyes karakteradat nélkül.
+Toolchain image: `sha256:8b3c5d69fc574753ed440f8888f8bbcfd8329b15414dfbfcb977472af09f729b`. ICU development and Clang runtime packages were added inside the disposable verification container. The Clang runtime search path was aligned with the same 21.1.8 package. Product Dockerfiles and deployment sources were unchanged.
 
-A katalógustesztek helyi, csak olvasott 3.3.5a DBC-ket és a rögzített core base world SQL-adatait töltik be. A base SQL-ből hiányzó DBC override táblák a fixture-ben üres táblák; nincs szimulált override-adat. A natív spell-, skill-, item- és trainer-loaderek futnak. A trainer NPC-leírásokat a nyilvános natív sorbetöltő tölti be; teljes világ-/map-/kliensindítás nincs. A fixture a szükséges world-konfigurációt mockolja.
+MySQL 8.4.13 ran separately, without a published network port. Its database name was `profession_services_test`, which the fixtures explicitly require. Database tests use the module's actual prepared-statement pool. Character tables came from the core schema without personal character records.
 
-## Eredmények
+Catalog tests load read-only local 3.3.5a DBCs and the pinned core's base world SQL data. DBC override tables missing from the base SQL are empty fixture tables, with no fabricated override records. Native spell, skill, item and trainer loaders run. Real trainer NPC descriptors use the public native row loader; full world/map/client startup does not run. The fixture mocks the required world configuration.
 
-- 40 hordozható GoogleTest-eset ASan és UBSan mellett, sikeres CTest-felfedezéssel és XML/JUnit exporttal.
-- 51 natív eset: ugyanaz a 40 eset, továbbá 7 valódi MySQL-integrációs és 4 valódi adatbetöltéses katalógusteszt. A végleges futás kilépési kódja 0; hibás és kihagyott eset nincs.
-- A riportokat név, darabszám, failure/error és skipped elemek szerint is ellenőrizni kell; a GoogleTest suite-inicializálási hiba önmagában nem feltétlenül jelenik meg a gyökér failure számlálójában.
-- A C++ formatter, a core C++ codestyle ellenőrző és a Git whitespace ellenőrzése futott.
+## Results
 
-A kezdeti piros policy-futásban mind a 24 kezdeti eset megbukott az üres megvalósításon; az implementált policy után mind a 24 átment. A további hibaforgatókönyvek és natív tesztek ezután bővítették a készletet. A natív fixture hiányait és a quest mezőnévhibát a végleges futás előtt javítottuk. Az automatikusan megtanult Rough Blasting Powder helyett a ténylegesen trainerből tanított Copper Bolts a trainerforrás tesztpéldája.
+- **40 portable GoogleTest cases passed with ASan and UBSan**, with successful CTest discovery and XML/JUnit exports.
+- **51 native cases passed:** those same 40 cases, plus 7 real MySQL integration tests and 4 real-data catalog tests. The final process exit code was 0, with no failed or skipped cases.
+- Reports were checked by testcase identity/count and child failure/error/skipped elements. A GoogleTest suite-initialization failure does not necessarily appear in the root failure counter alone.
+- The C++ formatter, core C++ codestyle checker and Git whitespace checks passed.
+
+The initial red policy run failed all 24 initial cases against stubs; the implemented policy then passed all 24. Additional fault cases and native checks expanded the suite. Native fixture gaps and an incorrect quest column name were corrected before the final run. Copper Bolts is the explicit trainer-recipe example: Rough Blasting Powder is learned automatically and is not an explicit trainer-plan addition.
 
 | Requirement | Evidence |
 |---|---|
-| Új elsődleges szakma pontosan 450/450 | `ProfessionPlanner.NewPrimaryWithFreeSlotReachesExactly450WithAllSources` |
-| Meglévő szakma szabad hely nélkül; új szakma hely nélkül tiltott | `ProfessionPlanner.ExistingPrimaryNeedsNoFreeSlotAndPreservesKnownRecipes`, `ProfessionPlanner.NewPrimaryWithoutSlotIsRejectedBeforeAnyPlan` |
-| Másodlagos szakma nem fogyaszt elsődleges helyet | `ProfessionPlanner.SecondaryDoesNotConsumePrimarySlot`, `ProfessionCatalogIntegration.AllFourteenProfessionsHaveNativeGrandMasterRanksAndLevels` |
-| Natív szintkövetelmény, specializációs határ | `ProfessionPlanner.NativeLevelBoundaryIsChecked`, `ProfessionPlanner.AlchemySpecializationKeepsNativeLevelBoundary` |
-| Recipe-only csak meglévő, tiszta 450-en | `ProfessionPlanner.RecipeOnlyRequiresExistingPure450AndNeverRepairsOrRaisesSkill` |
-| Trainer/all különbség valódi trainer- és Jeeves drop-recepttel | `ProfessionCatalogIntegration.RealTrainerAndJeevesDropRecipeRemainDistinct` |
-| Gnomish választás, meglévő specializáció megőrzése, ütközés tiltása | `ProfessionCatalogIntegration.NativeSpecializationRecipesRespectGnomishSelection`, `ProfessionPlanner.MissingSelectionPreservesExistingSpecialization`, `ProfessionPlanner.ExistingConflictingSpecializationIsNeverUnlearned` |
-| Smithing szülőspecializáció | `ProfessionPlanner.SmithingSubspecializationIncludesWeaponsmithParent` |
-| Receptkorlátok, másik szakma és sorrendi előfeltétel | `ProfessionPlanner.RaceClassFactionAndLevelExclusionsRemainExplicit`, `ProfessionPlanner.CrossProfessionRequirementUsesOtherPureSkill`, `ProfessionPlanner.RecipeDependenciesAreLearnedBeforeDependants` |
-| Bot és bizonytalan azonosság elutasítása a policyban | `ProfessionPlanner.BotAndUnknownTargetsCannotPassAsHuman` |
-| Normál achievement, realm-first kizárás, mail-jutalom korlát | `ProfessionAchievements.NormalAchievementsRemainEnabledDuringProfessionGrant`, `ProfessionAchievements.RealmFirstIsDeniedDuringGrantAndByPersistedExclusion`, `ProfessionAchievements.MailRewardCannotEscapeTheAtomicMutation` |
-| Request azonosság és karakterfoglalás | `ProfessionStoreIntegration.RequestIdentityIsDurableActorAndRealmScoped`, `ProfessionStoreIntegration.ActiveTargetIsExclusiveUntilDurableCancellation` |
-| Közös mentés és valódi SQL-visszagörgetés | `ProfessionStoreIntegration.AtomicSkillSpellAndReceiptSurviveReconnection`, `ProfessionStoreIntegration.StatementFailureRollsBackSkillSpellAndCompletionMarker` |
-| Achievement, criteria, title és kizárás közös mentése | `ProfessionStoreIntegration.AchievementCriteriaTitleAndRealmFirstExclusionShareCompletionTransaction` |
-| Újraindítási szabály és stabil katalógus | `ProfessionStoreIntegration.RecoveryIsRealmScopedAndKeepsCommittedRequestsTerminal`, `ProfessionCatalogIntegration.CatalogFingerprintIsStableAcrossNativeReload` |
-| Tanítási vétó és bizonytalan commit | `ProfessionExecution.LearnVetoRestoresOriginalSkillAndRecipesWithoutCommit`, `ProfessionExecution.UncertainCommitIsQuarantinedAndNeverReportedUnused`, `ProfessionExecution.UnprovenRollbackIsQuarantined` |
+| A new primary profession reaches exactly 450/450 | `ProfessionPlanner.NewPrimaryWithFreeSlotReachesExactly450WithAllSources` |
+| Existing profession needs no free slot; a new primary requires one | `ProfessionPlanner.ExistingPrimaryNeedsNoFreeSlotAndPreservesKnownRecipes`, `ProfessionPlanner.NewPrimaryWithoutSlotIsRejectedBeforeAnyPlan` |
+| Secondary professions consume no primary slot | `ProfessionPlanner.SecondaryDoesNotConsumePrimarySlot`, `ProfessionCatalogIntegration.AllFourteenProfessionsHaveNativeGrandMasterRanksAndLevels` |
+| Native level and specialization boundaries | `ProfessionPlanner.NativeLevelBoundaryIsChecked`, `ProfessionPlanner.AlchemySpecializationKeepsNativeLevelBoundary` |
+| Recipe-only requires an existing pure 450 profession | `ProfessionPlanner.RecipeOnlyRequiresExistingPure450AndNeverRepairsOrRaisesSkill` |
+| Trainer/all distinction using real trainer and Jeeves drop recipes | `ProfessionCatalogIntegration.RealTrainerAndJeevesDropRecipeRemainDistinct` |
+| Gnomish selection, preservation and conflict rejection | `ProfessionCatalogIntegration.NativeSpecializationRecipesRespectGnomishSelection`, `ProfessionPlanner.MissingSelectionPreservesExistingSpecialization`, `ProfessionPlanner.ExistingConflictingSpecializationIsNeverUnlearned` |
+| Smithing subspecialization includes its parent | `ProfessionPlanner.SmithingSubspecializationIncludesWeaponsmithParent` |
+| Recipe restrictions, other-profession requirements and prerequisite order | `ProfessionPlanner.RaceClassFactionAndLevelExclusionsRemainExplicit`, `ProfessionPlanner.CrossProfessionRequirementUsesOtherPureSkill`, `ProfessionPlanner.RecipeDependenciesAreLearnedBeforeDependants` |
+| Bot and unknown identity rejection in policy | `ProfessionPlanner.BotAndUnknownTargetsCannotPassAsHuman` |
+| Ordinary achievements, realm-first exclusion and mail-reward boundary | `ProfessionAchievements.NormalAchievementsRemainEnabledDuringProfessionGrant`, `ProfessionAchievements.RealmFirstIsDeniedDuringGrantAndByPersistedExclusion`, `ProfessionAchievements.MailRewardCannotEscapeTheAtomicMutation` |
+| Request identity and exclusive target reservation | `ProfessionStoreIntegration.RequestIdentityIsDurableActorAndRealmScoped`, `ProfessionStoreIntegration.ActiveTargetIsExclusiveUntilDurableCancellation` |
+| Atomic persistence and real SQL rollback | `ProfessionStoreIntegration.AtomicSkillSpellAndReceiptSurviveReconnection`, `ProfessionStoreIntegration.StatementFailureRollsBackSkillSpellAndCompletionMarker` |
+| Achievement, criteria, title and exclusion share the save transaction | `ProfessionStoreIntegration.AchievementCriteriaTitleAndRealmFirstExclusionShareCompletionTransaction` |
+| Restart rules and stable catalog fingerprint | `ProfessionStoreIntegration.RecoveryIsRealmScopedAndKeepsCommittedRequestsTerminal`, `ProfessionCatalogIntegration.CatalogFingerprintIsStableAcrossNativeReload` |
+| Teaching veto and uncertain commit outcome | `ProfessionExecution.LearnVetoRestoresOriginalSkillAndRecipesWithoutCommit`, `ProfessionExecution.UncertainCommitIsQuarantinedAndNeverReportedUnused`, `ProfessionExecution.UnprovenRollbackIsQuarantined` |
 
-## Futtatás
+## Running the checks
 
-Hordozható teszt, telepített GoogleTesttel, vagy a core által használt GoogleTest forrását a `PROFESSION_GTEST_SOURCE` változóban megadva:
+For portable checks, install GoogleTest or pass the core's GoogleTest source directory through `PROFESSION_GTEST_SOURCE`:
 
 ```bash
 cmake -S . -B /tmp/profession-tests -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DPROFESSION_SANITIZERS=ON
@@ -54,16 +56,16 @@ cmake --build /tmp/profession-tests --parallel "$jobs"
 ctest --test-dir /tmp/profession-tests --output-on-failure
 ```
 
-Natív esetek: a pinelt core külön tesztbuildjében `-DBUILD_TESTING=ON -DPROFESSION_DB_TESTS=ON`, majd `unit_tests --gtest_filter='Profession*'`. Ehhez a `PROFESSION_TEST_DB` kapcsolati változó egy eldobható `profession_services_test` adatbázisra mutasson, a `PROFESSION_TEST_DATA` pedig a helyi `dbc/` könyvtár szülőjére, záró perjellel. A fixture a fenti characters és world sémát/adatokat igényli; a karakter- és jobtáblákat törli. Éles adatbázison nem futtatható. A natív coverage-kimenetet külön, üres `GCOV_PREFIX` könyvtárba kell irányítani.
+For native checks, configure a separate pinned-core test build with `-DBUILD_TESTING=ON -DPROFESSION_DB_TESTS=ON`, then run `unit_tests --gtest_filter='Profession*'`. Set `PROFESSION_TEST_DB` to a disposable database named `profession_services_test`, and `PROFESSION_TEST_DATA` to the parent of the local `dbc/` directory, with a trailing slash. The fixtures require the character/world schemas and data described above and delete character/job test records. Never run them on a live database. Direct native coverage output to a separate empty `GCOV_PREFIX` directory.
 
-## Értelmezett diagnosztikák
+## Reviewed diagnostics
 
-A core SQL-linter tartalmi ellenőrzései az additív DDL-en is futottak. Két, a modul migrációjára nem alkalmazható szabály jelzett: minden INSERT elé DELETE-et követel, illetve a charset-neveket és az `ON UPDATE CURRENT_TIMESTAMP` kulcsszót is oszlopnévként kezeli. A schema-version idempotens INSERT-je szándékosan nem töröl előtte adatot. A migrációt valódi MySQL-en ismételten alkalmaztuk, a sémát a prepared statement tesztek ellenőrzik. A terminátor- és whitespace hibák javítva vannak.
+The core SQL linter's content checks also ran against the additive DDL. Two rules do not apply to this migration: it demands a DELETE before every INSERT and interprets charset names and `ON UPDATE CURRENT_TIMESTAMP` as column names. The idempotent schema-version INSERT deliberately preserves existing data. The migration was applied repeatedly on real MySQL, and prepared-statement tests exercise its schema. Terminator and whitespace issues were corrected.
 
-A Clang static analyzer négy forrásegységen futott. Három script-regisztrációra téves memóriaszivárgást jelez: a natív `ScriptRegistry` veszi át a példányokat és az `Unload` törli őket. Egy további dead-store jelzés a változatlan core `Hyperlinks.h` fájljára vonatkozik. A modul tanítási és mentési útvonalán nem maradt analyzer-finding. A natív cache korábbi GCDA-fájljai helyett külön coverage-könyvtár szolgál a végleges futáshoz.
+The Clang static analyzer ran on all four source translation units. Three apparent allocation leaks are native script registrations: `ScriptRegistry` takes ownership and its `Unload` deletes those instances. One additional dead-store diagnostic refers to unchanged core `Hyperlinks.h`. No analyzer finding remained on the module's teaching/save paths. The final native run used a separate coverage directory instead of the cache's earlier GCDA files.
 
-## Elfogadási határ
+## Acceptance boundary
 
-Ezek a bizonyítékok policy-, natív fordítási/linkelési, SQL-tranzakciós és katalógusellenőrzések. Nem igazolják a teljes játékosklienses SOAP → normál login → skill/spell/achievement → relog folyamat szerveres elfogadását. Az aktív SelfBot felismerésének és a natív Player-visszaállításnak a teljes runtime útja is ilyen elfogadási ellenőrzés tárgya. A végrehajtási koordinátor hibainjektálása független porttal történik; ez nem helyettesíti a natív Player objektummal végzett elfogadást.
+This evidence covers policy, native compilation/linking, SQL transactions and catalog behavior. It does not establish full player-client **SOAP -> normal login -> skill/spell/achievement -> relog** server acceptance. Active SelfBot recognition and native Player compensation fault injection also need full runtime acceptance. Execution-coordinator fault tests use an independent port; they do not replace testing the native Player adapter.
 
-Stabil vagy éles aktiválás előtt ellenőrizendő normál emberi klienssel: új és meglévő elsődleges szakma, másodlagos szakma, trainer/all mód, 449/450 recipe-only határ, gnomish/goblin ág, normál achievement és realm-first kizárás, SelfBot, újrabelépés és folyamat-újraindítás. Az ellenőrzésre külön szerverkörnyezet és telepítési engedély szükséges. A fejlesztési jelölt RC; a privát futási riportok, adatbázisok és DBC-fájlok nem kerülnek a forráscsomagba.
+Before stable or live activation, verify with a normal human client: new/existing primary professions, secondary professions, trainer/all modes, the 449/450 recipe-only boundary, gnomish/goblin branches, ordinary achievements, realm-first exclusion, SelfBot, relog and process restart. Use a separate server environment and separately authorized deployment. This is an RC candidate. Private execution reports, databases and DBC files are excluded from the source package.
