@@ -1,0 +1,21 @@
+{
+  "module": "mod-profession-services",
+  "version": "0.1.0-RC1",
+  "apiVersion": 1,
+  "schemaVersion": 1,
+  "core": {
+    "repository": "https://github.com/mortoize/azerothcore-wotlk",
+    "branch": "Playerbot",
+    "commit": "c6f5851dedd3c660a229d2d94042244ce6a2c8f2"
+  },
+  "playerbots": {
+    "repository": "https://github.com/mortoize/mod-playerbots",
+    "branch": "master",
+    "commit": "271de50028897933bff4c9f3984aeb33b42cb525"
+  },
+  "execution": "next_human_login",
+  "targetSkill": 450,
+  "requiresCorePatch": false,
+  "realmFirstPolicy": "persisted_exclusion",
+  "botsSupported": false
+}

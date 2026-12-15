@@ -1,0 +1,12 @@
+[worldserver]
+
+# ProfessionServices.Enable
+# Enable new requests and login-time processing. Status and cancellation remain available when disabled.
+# Default: 0
+ProfessionServices.Enable = 0
+
+# ProfessionServices.MinimumSecurity
+# Minimum trusted command security. Existing target-account security checks also apply.
+# Range: 2..3. Invalid values use the default.
+# Default: 3
+ProfessionServices.MinimumSecurity = 3
