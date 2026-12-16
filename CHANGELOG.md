@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.1.0-RC1 - development candidate
+## 0.1.0-RC1 - 2026-12-16
 
-No versioned Release has been published yet. Full native player-client acceptance is pending.
+First release candidate. Full native player-client acceptance is pending.
 
 ### Added
 
