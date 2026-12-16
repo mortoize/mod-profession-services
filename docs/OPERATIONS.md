@@ -4,7 +4,7 @@
 
 ## Activation and permissions
 
-`ProfessionServices.Enable=0` is the default. Apply the migration to the target characters database during a separately authorized deployment. The module does not install its schema automatically. It uses the existing `CharacterDatabaseInfo` and `PlayerbotsDatabaseInfo` settings through its own prepared-statement connections. The schema version is 1; an unknown or missing schema prevents execution.
+`ProfessionServices.Enable=0` is the default. Apply the migration to the target characters database during an authorized deployment. The standard AzerothCore DB importer discovers the module's `data/sql/db-characters/updates` migration when the module is compiled in; use that importer before starting the worldserver. The module's runtime does not install its schema. It uses the existing `CharacterDatabaseInfo` and `PlayerbotsDatabaseInfo` settings through its own prepared-statement connections. The schema version is 1; an unknown or missing schema prevents execution.
 
 `ProfessionServices.MinimumSecurity` accepts 2 or 3 and defaults to 3. The trusted realm/account/security context comes from SOAP authentication or the native command source. Arguments cannot replace that authenticated principal. Status reads and cancellation of queued requests remain available while the module is disabled.
 
