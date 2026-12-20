@@ -3,7 +3,8 @@ if(COMMAND AC_ADD_SCRIPT)
   AC_ADD_CONFIG_FILE("${CMAKE_CURRENT_LIST_DIR}/conf/profession_services.conf.dist")
   set_property(GLOBAL APPEND PROPERTY ACORE_MODULE_TEST_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/tests/unit/ProfessionPolicyTest.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/tests/unit/ProfessionExecutionTest.cpp")
+    "${CMAKE_CURRENT_LIST_DIR}/tests/unit/ProfessionExecutionTest.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/tests/unit/ProfessionLoginRetryTest.cpp")
   set_property(GLOBAL APPEND PROPERTY ACORE_MODULE_TEST_INCLUDES "${CMAKE_CURRENT_LIST_DIR}/src")
   option(PROFESSION_DB_TESTS "Enable isolated profession database integration tests" OFF)
   if(PROFESSION_DB_TESTS)
@@ -22,7 +23,7 @@ else()
   else()
     find_package(GTest REQUIRED)
   endif()
-  add_executable(profession_tests src/ProfessionPolicy.cpp tests/unit/ProfessionPolicyTest.cpp tests/unit/ProfessionExecutionTest.cpp)
+  add_executable(profession_tests src/ProfessionPolicy.cpp tests/unit/ProfessionPolicyTest.cpp tests/unit/ProfessionExecutionTest.cpp tests/unit/ProfessionLoginRetryTest.cpp)
   target_include_directories(profession_tests PRIVATE src)
   target_link_libraries(profession_tests PRIVATE GTest::gtest_main)
   target_compile_options(profession_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)

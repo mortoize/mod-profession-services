@@ -2,16 +2,13 @@
  * Profession Services, Copyright (C) Mortoize.
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
-#include "ProfessionCatalog.h"
-#include "ProfessionExecution.h"
-#include "ProfessionStore.h"
-
 #include "AccountMgr.h"
 #include "AchievementMgr.h"
 #include "Chat.h"
 #include "CommandScript.h"
 #include "Config.h"
 #include "DBCStores.h"
+#include "DatabaseScript.h"
 #include "Log.h"
 #include "MySQLPreparedStatement.h"
 #include "ObjectAccessor.h"
@@ -19,6 +16,10 @@
 #include "Player.h"
 #include "PlayerScript.h"
 #include "PlayerbotMgr.h"
+#include "ProfessionCatalog.h"
+#include "ProfessionExecution.h"
+#include "ProfessionLoginRetry.h"
+#include "ProfessionStore.h"
 #include "QueryResult.h"
 #include "Realm.h"
 #include "ScriptMgr.h"
@@ -30,7 +31,6 @@
 #include "WorldPacket.h"
 #include "WorldScript.h"
 #include "WorldSession.h"
-
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -56,7 +56,7 @@ uint8 MinimumSecurity = 3;
 std::set<std::tuple<uint32, uint64, uint32>> Exclusions;
 std::set<uint32> Mutating;
 std::set<uint32> RewardVeto;
-std::map<uint32, uint64> LoginCandidates;
+std::map<uint32, LoginRetry> LoginCandidates;
 
 class BotConnection final : public MySQLConnection
 {
@@ -831,29 +831,33 @@ bool Handle(ChatHandler* handler, char const* args)
     return reply(receipt);
 }
 
-void Process(uint32 guid, uint64 epoch)
+bool Process(uint32 guid, uint64 epoch)
 {
     auto* player = Find(guid);
     if (!player || !player->GetSession() || player->GetSession()->GetSessionEpoch() != epoch ||
         player->GetSession()->GetSessionOrigin() != SessionOrigin::HumanClient)
-        return;
+        return false;
 
     bool available = false;
     auto job = Database.Active(realm.Id.Realm, guid, available);
+    if (!available)
+        return true; // Retry only before any job transition or player mutation.
     if (!job || job->State != "queued")
-        return;
+        return false;
 
     auto reject = [&](std::string const& error) { Database.State(*job, "rejected", Receipt(*job, "rejected", error)); };
     auto character = Snapshot(player);
+    if (character.Human == Eligibility::Unknown)
+        return true; // The identity read may have failed; recheck the epoch before retrying.
     if (character.Human != Eligibility::Human)
     {
         reject(character.Human == Eligibility::Bot ? "BOT_TARGET" : "IDENTITY_UNAVAILABLE");
-        return;
+        return false;
     }
     if (character.Account != job->Account || character.Birth != job->Birth)
     {
         reject("CHARACTER_IDENTITY_CHANGED");
-        return;
+        return false;
     }
     CommandExecutionContext actor{
         job->ActorAccount ? CommandSource::Soap : CommandSource::Console, job->ActorAccount, realm.Id.Realm,
@@ -861,32 +865,32 @@ void Process(uint32 guid, uint64 epoch)
     if (!Authorized(actor, character.Account))
     {
         reject("ACTOR_PERMISSION_REVOKED");
-        return;
+        return false;
     }
     Request request;
     std::string error;
     if (!Parse(job->Command, request, error) || !Catalog.contains(job->SkillId) || job->CatalogHash != CatalogRevision)
     {
         reject("FROZEN_CATALOG_CHANGED");
-        return;
+        return false;
     }
     auto plan = BuildPlan(request, character, Catalog.at(job->SkillId));
     if (!plan.Error.empty())
     {
         reject(plan.Error);
-        return;
+        return false;
     }
     if (Hash(plan.Canonical(request, character, CatalogRevision)) != job->PlanHash)
     {
         reject("FROZEN_PLAN_CHANGED");
-        return;
+        return false;
     }
     if (!player->IsAlive() || player->IsInCombat() || player->IsBeingTeleported() || player->GetTransport() ||
         player->IsInFlight() || player->GetTradeData() || player->GetLootGUID() || player->GetSession()->IsLoggingOut())
-        return;
+        return false;
 
     if (!Database.State(*job, "applying", Receipt(*job, "applying")))
-        return;
+        return false;
     job->State = "applying";
 
     NativeExecution execution(*job, plan);
@@ -899,6 +903,7 @@ void Process(uint32 guid, uint64 epoch)
     // Unknown commit outcomes keep the original marker; never overwrite a possibly completed transaction.
     if (result.State == "reconciling")
         LOG_ERROR("module.professions", "Profession job {} unresolved: {}", job->Id, result.Error);
+    return false;
 }
 
 class Commands final : public CommandScript
@@ -969,21 +974,47 @@ class Lifecycle final : public WorldScript
         LOG_INFO("module.professions", "Profession services: schema={}, botIdentity={}, catalog={}, revision={}",
                  DatabaseReady, BotDatabase.Ready, CatalogReady, CatalogRevision);
     }
-    void OnUpdate(uint32 /*diff*/) override
+    void OnUpdate(uint32 diff) override
     {
         if (!Enabled || !DatabaseReady || !CatalogReady || LoginCandidates.empty())
             return;
 
-        auto next = LoginCandidates.begin();
+        for (auto& [guid, retry] : LoginCandidates)
+            retry.Advance(diff);
+        auto next = std::find_if(LoginCandidates.begin(), LoginCandidates.end(),
+                                 [](auto const& entry) { return entry.second.DelayMs == 0; });
+        if (next == LoginCandidates.end())
+            return;
         auto const guid = next->first;
-        auto const epoch = next->second;
-        LoginCandidates.erase(next);
-        Process(guid, epoch);
+        if (!Process(guid, next->second.Epoch))
+            LoginCandidates.erase(next);
+        else if (!next->second.RetryRead())
+        {
+            LOG_ERROR("module.professions", "Profession login reads unavailable after 5 attempts: guid={}, epoch={}",
+                      guid, next->second.Epoch);
+            LoginCandidates.erase(next);
+        }
     }
     void OnShutdown() override
     {
+        LoginCandidates.clear();
+        DatabaseReady = false;
+        BotDatabase.Ready = false;
         BotDatabase.Close();
         Database.Pool.Close();
+    }
+};
+
+class Connections final : public DatabaseScript
+{
+  public:
+    Connections() : DatabaseScript("ProfessionServicesConnections") {}
+    void OnModuleDatabasesKeepAlive() override
+    {
+        if (DatabaseReady)
+            Database.Pool.KeepAlive();
+        if (BotDatabase.Ready)
+            BotDatabase.KeepAlive();
     }
 };
 
@@ -995,7 +1026,7 @@ class Players final : public PlayerScript
     {
         if (Enabled && DatabaseReady && CatalogReady && player->GetSession() &&
             player->GetSession()->GetSessionOrigin() == SessionOrigin::HumanClient)
-            LoginCandidates[player->GetGUID().GetCounter()] = player->GetSession()->GetSessionEpoch();
+            LoginCandidates[player->GetGUID().GetCounter()] = LoginRetry{player->GetSession()->GetSessionEpoch()};
     }
     bool OnPlayerBeforeAchievementComplete(Player* player, AchievementEntry const* achievement) override
     {
@@ -1019,5 +1050,6 @@ void Addmod_profession_servicesScripts()
 {
     new ProfessionServices::Commands();
     new ProfessionServices::Lifecycle();
+    new ProfessionServices::Connections();
     new ProfessionServices::Players();
 }

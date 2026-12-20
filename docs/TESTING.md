@@ -64,6 +64,14 @@ The core SQL linter's content checks also ran against the additive DDL. Two rule
 
 The Clang static analyzer ran on all four source translation units. Three apparent allocation leaks are native script registrations: `ScriptRegistry` takes ownership and its `Unload` deletes those instances. One additional dead-store diagnostic refers to unchanged core `Hyperlinks.h`. No analyzer finding remained on the module's teaching/save paths. The final native run used a separate coverage directory instead of the cache's earlier GCDA files.
 
+## ICC repair branch, 2026-12-20
+
+The `fix/icc-playerbot-repairs-20261220` branch adds module-pool keepalive and bounded retries for failed
+pre-mutation login reads. Its portable Clang test run passed all 42 tests (zero failures/skips), including
+two login-backoff regressions, with AddressSanitizer leak detection and UndefinedBehaviorSanitizer enabled.
+The native adapter and database integration checks for this branch are pending; the earlier native evidence
+above belongs to the released base. Unknown mutation/commit outcomes are never retried by the login scheduler.
+
 ## Acceptance boundary
 
 This evidence covers policy, native compilation/linking, SQL transactions and catalog behavior. It does not establish full player-client **SOAP -> normal login -> skill/spell/achievement -> relog** server acceptance. Active SelfBot recognition and native Player compensation fault injection also need full runtime acceptance. Execution-coordinator fault tests use an independent port; they do not replace testing the native Player adapter.
