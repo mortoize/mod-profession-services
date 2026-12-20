@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1-RC1 - 2026-12-20
+
+- Keep both module database pools alive through the native keepalive hook.
+- Retry failed pre-mutation login reads with bounded backoff and session validation.
+- Preserve the existing quarantine rules for uncertain mutation and commit outcomes.
+- Verified with 42 portable sanitizer tests and 55 native cases, including real idle-timeout
+  keepalive/reconnect checks. Full player-client acceptance remains pending.
+
 ## 0.1.0-RC1 - 2026-12-16
 
 First release candidate. Full native player-client acceptance is pending.

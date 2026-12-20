@@ -69,7 +69,7 @@ An unresolved commit or unproven rollback is reported for reconciliation. In tha
 
 **Server module · original WoW 3.3.5a/build 12340 · C++20 · AzerothCore + mod-playerbots.**
 
-Current version: **0.1.0-RC1**. [Releases](https://github.com/mortoize/mod-profession-services/releases) contain accepted versioned source packages, not prebuilt server binaries. Full native player-client acceptance is pending.
+Current version: **0.1.1-RC1**. [Releases](https://github.com/mortoize/mod-profession-services/releases) contain accepted versioned source packages, not prebuilt server binaries. Full native player-client acceptance is pending.
 
 1. Place this source tree at `modules/mod-profession-services` in the supported own core fork, alongside the compatible Playerbots module.
 2. In your separately authorized deployment procedure, apply the [additive characters migration](data/sql/db-characters/updates/2026_12_15_00_profession_services.sql). It creates four module-owned tables without altering core tables.

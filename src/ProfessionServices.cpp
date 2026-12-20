@@ -43,7 +43,7 @@ namespace ProfessionServices
 using namespace Acore::ChatCommands;
 namespace
 {
-constexpr char Version[] = "0.1.0-RC1";
+constexpr char Version[] = "0.1.1-RC1";
 Store Database;
 std::map<uint16, Profession> Catalog;
 std::string CatalogRevision;
