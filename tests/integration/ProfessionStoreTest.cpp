@@ -5,8 +5,10 @@
 #include "QueryResult.h"
 #include "Transaction.h"
 #include "World.h"
+#include <chrono>
 #include <cstdlib>
 #include <gtest/gtest.h>
+#include <thread>
 
 namespace
 {
@@ -100,6 +102,36 @@ TEST_F(ProfessionStoreIntegration, RequestIdentityIsDurableActorAndRealmScoped)
     auto duplicate = j;
     duplicate.Guid = 13;
     EXPECT_FALSE(Db.Queue(duplicate));
+}
+
+TEST_F(ProfessionStoreIntegration, KeepAlivePreservesAnIdleModuleConnection)
+{
+    auto before = Db.Pool.Query("SELECT CONNECTION_ID()");
+    ASSERT_TRUE(before);
+    auto const connection = before->Fetch()[0].Get<uint64>();
+    Db.Pool.DirectExecute("SET SESSION wait_timeout=1");
+    for (unsigned ping = 0; ping < 10; ++ping)
+    {
+        std::this_thread::sleep_for(std::chrono::milliseconds(250));
+        Db.Pool.KeepAlive();
+    }
+    auto after = Db.Pool.Query("SELECT CONNECTION_ID()");
+    ASSERT_TRUE(after);
+    EXPECT_EQ(after->Fetch()[0].Get<uint64>(), connection);
+    EXPECT_TRUE(Db.Healthy());
+}
+
+TEST_F(ProfessionStoreIntegration, ReadReconnectsAfterServerIdleTimeout)
+{
+    auto before = Db.Pool.Query("SELECT CONNECTION_ID()");
+    ASSERT_TRUE(before);
+    auto const connection = before->Fetch()[0].Get<uint64>();
+    Db.Pool.DirectExecute("SET SESSION wait_timeout=1");
+    std::this_thread::sleep_for(std::chrono::milliseconds(2500));
+    ASSERT_TRUE(Db.Healthy());
+    auto after = Db.Pool.Query("SELECT CONNECTION_ID()");
+    ASSERT_TRUE(after);
+    EXPECT_NE(after->Fetch()[0].Get<uint64>(), connection);
 }
 TEST_F(ProfessionStoreIntegration, ActiveTargetIsExclusiveUntilDurableCancellation)
 {
