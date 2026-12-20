@@ -1,21 +1,24 @@
 {
   "module": "mod-profession-services",
-  "version": "0.1.1-RC1",
+  "version": "0.1.2-RC1",
   "apiVersion": 1,
   "schemaVersion": 1,
   "core": {
     "repository": "https://github.com/mortoize/azerothcore-wotlk",
-    "branch": "Playerbot",
-    "commit": "f4b52b22f3909840bcaf02004685bad78f9b53ec"
+    "branch": "feature/native-trade-admission",
+    "commit": "712a7f05a02f9fd3d2d635917defb85e0556f677",
+    "integrationBranch": "Playerbot"
   },
   "playerbots": {
     "repository": "https://github.com/mortoize/mod-playerbots",
-    "branch": "master",
-    "commit": "1abb4fd2262c0923b241f63154d25470e6738c36"
+    "branch": "fix/icc-valithria-lich-king",
+    "commit": "631042ba125b1d88d1c007d710b32d0bd1cb6c40",
+    "integrationBranch": "master"
   },
   "execution": "next_human_login",
   "targetSkill": 450,
-  "requiresCorePatch": false,
+  "requiresCorePatch": true,
   "realmFirstPolicy": "persisted_exclusion",
-  "botsSupported": false
+  "botsSupported": false,
+  "candidate": true
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — 0.1.2-RC1 candidate
+
+- Participate in generic character/account admission through queued execution and actual module-pool completion.
+- Preserve existing idempotent retry readback and native human/SelfBot checks.
+- Require the paired admission core; 42 portable sanitizer and all 55 native cases passed.
+- User acceptance, integration and Release remain pending; no deployment is included.
+
 ## 0.1.1-RC1 - 2026-12-20
 
 - Keep both module database pools alive through the native keepalive hook.

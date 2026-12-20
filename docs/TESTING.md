@@ -89,3 +89,13 @@ Unknown mutation/commit outcomes are never retried by the login scheduler.
 This evidence covers policy, native compilation/linking, SQL transactions and catalog behavior. It does not establish full player-client **SOAP -> normal login -> skill/spell/achievement -> relog** server acceptance. Active SelfBot recognition and native Player compensation fault injection also need full runtime acceptance. Execution-coordinator fault tests use an independent port; they do not replace testing the native Player adapter.
 
 Before stable or live activation, verify with a normal human client: new/existing primary professions, secondary professions, trainer/all modes, the 449/450 recipe-only boundary, gnomish/goblin branches, ordinary achievements, realm-first exclusion, SelfBot, relog and process restart. Use a separate server environment and separately authorized deployment. This is an RC candidate. Private execution reports, databases and DBC files are excluded from the source package.
+
+
+## Native admission candidate, 2026-12-20
+
+The new branch participates in generic character/account admission through queued execution and actual module-pool
+completion. 42 portable ASan/UBSan cases and all 55 native policy/database/catalog cases passed again in an isolated
+profession_services_test fixture. The paired native server linked, the changed writer passed no-PCH Werror, and
+official AC codestyle passed. The full combined suite passed 7189 cases and all 158 mandatory regressions; 5479 skips
+and 1 disabled are reported separately. Existing idempotent request lookup precedes a new admission refusal.
+This candidate requires the paired admission core; previous release compatibility remains historical.

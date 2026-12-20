@@ -4,6 +4,7 @@
  */
 #include "AccountMgr.h"
 #include "AchievementMgr.h"
+#include "CharacterAdmissionMgr.h"
 #include "Chat.h"
 #include "CommandScript.h"
 #include "Config.h"
@@ -43,7 +44,7 @@ namespace ProfessionServices
 using namespace Acore::ChatCommands;
 namespace
 {
-constexpr char Version[] = "0.1.1-RC1";
+constexpr char Version[] = "0.1.2-RC1";
 Store Database;
 std::map<uint16, Profession> Catalog;
 std::string CatalogRevision;
@@ -807,6 +808,17 @@ bool Handle(ChatHandler* handler, char const* args)
     if (request.Preview)
         return reply(Receipt(empty, "preview", {}, &plan));
 
+    std::vector<CharacterAdmissionMgr::Ticket> admission;
+    auto& admissionManager = CharacterAdmissionMgr::Instance();
+    if (admissionManager.IsActive())
+    {
+        auto characterTicket = admissionManager.BeginLoad(character->Guid, character->Account);
+        auto accountTicket = admissionManager.BeginAccountChange(character->Account);
+        if (!characterTicket || !accountTicket)
+            return fail("CHARACTER_OFFLINE_OPERATION_BUSY");
+        admission.push_back(std::move(characterTicket));
+        admission.push_back(std::move(accountTicket));
+    }
     if (Database.Active(realm.Id.Realm, character->Guid, available))
         return fail("CHARACTER_JOB_CONFLICT");
 
@@ -932,6 +944,13 @@ class Lifecycle final : public WorldScript
     }
     void OnStartup() override
     {
+        CharacterAdmissionMgr::Instance().RegisterCheck("professions.persistence",
+                                                        [](uint32 guid)
+                                                        {
+                                                            return !DatabaseReady || LoginCandidates.contains(guid)
+                                                                       ? Acore::AdmissionFailure::Saving
+                                                                       : Acore::AdmissionFailure::None;
+                                                        });
         DatabaseReady = Database.Open(sConfigMgr->GetOption<std::string>("CharacterDatabaseInfo", ""));
         if (!DatabaseReady)
         {
@@ -997,6 +1016,7 @@ class Lifecycle final : public WorldScript
     }
     void OnShutdown() override
     {
+        CharacterAdmissionMgr::Instance().UnregisterCheck("professions.persistence");
         LoginCandidates.clear();
         DatabaseReady = false;
         BotDatabase.Ready = false;
