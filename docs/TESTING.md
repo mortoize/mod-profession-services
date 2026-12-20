@@ -69,8 +69,20 @@ The Clang static analyzer ran on all four source translation units. Three appare
 The `fix/icc-playerbot-repairs-20261220` branch adds module-pool keepalive and bounded retries for failed
 pre-mutation login reads. Its portable Clang test run passed all 42 tests (zero failures/skips), including
 two login-backoff regressions, with AddressSanitizer leak detection and UndefinedBehaviorSanitizer enabled.
-The native adapter and database integration checks for this branch are pending; the earlier native evidence
-above belongs to the released base. Unknown mutation/commit outcomes are never retried by the login scheduler.
+The isolated native Clang 21 build compiled and linked the core, Playerbots, this module, `worldserver`,
+`authserver` and `unit_tests`. All changed C++ translation units also passed a separate `-Werror` check
+using the native build's flags. Existing warnings in other modules remain outside this change.
+
+All **55 native profession cases passed**, with zero failures or skips: 42 policy cases, 9 real MySQL
+integration cases and 4 real-data catalog cases. The new connection tests set an actual one-second session
+idle timeout: periodic keepalive preserves the connection, while an idle read reconnects and receives a new
+connection ID. The disposable `profession_services_test` database used core base world data, empty character
+tables and the module schema. Two missing, empty DBC override tables were added from the core's canonical
+`2026_09_21_05.sql` migration after the first catalog setup attempt failed; no override records were invented.
+
+The combined native regression run passed 7,130 cases, including all 134 required regressions; another 5,479
+cases were skipped and one was disabled. These counts do not claim client or live-server acceptance.
+Unknown mutation/commit outcomes are never retried by the login scheduler.
 
 ## Acceptance boundary
 
