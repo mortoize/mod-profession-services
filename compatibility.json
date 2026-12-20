@@ -5,13 +5,13 @@
   "schemaVersion": 1,
   "core": {
     "repository": "https://github.com/mortoize/azerothcore-wotlk",
-    "branch": "feature/native-trade-admission",
+    "branch": "Playerbot",
     "commit": "712a7f05a02f9fd3d2d635917defb85e0556f677",
     "integrationBranch": "Playerbot"
   },
   "playerbots": {
     "repository": "https://github.com/mortoize/mod-playerbots",
-    "branch": "fix/icc-valithria-lich-king",
+    "branch": "master",
     "commit": "631042ba125b1d88d1c007d710b32d0bd1cb6c40",
     "integrationBranch": "master"
   },
@@ -20,5 +20,5 @@
   "requiresCorePatch": true,
   "realmFirstPolicy": "persisted_exclusion",
   "botsSupported": false,
-  "candidate": true
+  "candidate": false
 }
