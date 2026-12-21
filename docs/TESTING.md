@@ -99,3 +99,12 @@ profession_services_test fixture. The paired native server linked, the changed w
 official AC codestyle passed. The full combined suite passed 7189 cases and all 158 mandatory regressions; 5479 skips
 and 1 disabled are reported separately. Existing idempotent request lookup precedes a new admission refusal.
 This candidate requires the paired admission core; previous release compatibility remains historical.
+
+## Independent maintenance, 2026-12-21
+
+The only module C++ change is the source version constant, from 0.1.2-RC1 to 0.1.3-RC1.
+All 42 portable cases passed again with AddressSanitizer leak detection and UndefinedBehaviorSanitizer enabled;
+the complete module C++ codestyle check also passed. The matching WotLK Deployment RC records the final
+integrated source lock, native compile/link, required regression results and image identities. Earlier real-MySQL
+and real-data evidence above remains dated historical evidence; it is not counted as a new fixture execution.
+No new native-client acceptance or production deployment is claimed.
