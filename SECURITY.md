@@ -1,7 +1,6 @@
-# Security reports
+# Security reporting
 
-Never post database or SOAP passwords, access tokens, account data, complete character databases or raw crash dumps in an issue. Use a minimal synthetic reproduction and sanitized receipts.
-
-If a security-sensitive reproduction needs private exchange, ask the maintainer to arrange a suitable channel before sharing it. Do not assume that repository visibility makes credentials safe to commit.
-
-For uncertain application outcomes, preserve the original request identity and receipts. Do not turn a timeout into an unused-service claim or retry the mutation under a new request ID. See [Recovery](docs/OPERATIONS.md#receipts-and-recovery).
+Do not post credentials, player data or sensitive reports in public issues.
+Use [GitHub private vulnerability reporting](https://github.com/mortoize/mod-profession-services/security/advisories/new) when available, or contact the maintainer
+through an existing private channel before sharing details. Availability is controlled by repository settings.
+Include exact affected versions and a minimal sanitized reproduction. Report only the maintained own source set as tested.

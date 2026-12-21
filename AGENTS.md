@@ -1,8 +1,15 @@
+# Own maintenance rules — precedence
+
+Read MAINTENANCE.md and maintenance.json. This is Mortoize's independently maintained repository.
+Upstream PRs are forbidden in every circumstance. No upstream writes. Own base: `main`.
+The approved 2026-12-21 maintenance task authorizes isolated builds/tests, own integration and RC publication.
+Deployment to a running server remains separate. Current guidance overrides inherited upstream branch/PR rules below.
+
 # Module development
 
 Read `D:/WotLK/DEVELOPMENT_RULES.md` when working in the author's environment. This is a standalone module; do not modify AzerothCore, Playerbots, portal, or deployment sources for its implementation.
 
-Default branch: `main`. Work on `feature/` or `fix/` branches. Repository publication is private. User acceptance precedes merge and versioned Release; a Release is not a deployment. Do not create upstream PRs unless separately requested.
+Default branch: `main`. Work on `feature/` or `fix/` branches. Repository visibility follows its current GitHub setting. User acceptance precedes merge and versioned Release; a Release is not a deployment. Upstream PRs are forbidden without exceptions.
 
 All published repository documentation and GitHub-facing descriptions, templates, changelogs and release notes must be English. Follow the established Mortoize addon repository standard: gold/blue light/dark artwork under `docs/branding`, clear product documentation, support/contribution/security/credits pages and the verified https://buymeacoffee.com/mortoize support link. Badges must describe actual workflow, release and validation status; never invent a passing CI or published download. Runtime acceptance limits stay explicit.
 

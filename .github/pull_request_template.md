@@ -1,9 +1,8 @@
-Describe the concrete problem and resulting behavior.
+## Change
 
-Validation performed:
+Describe the own-repository change and its reason.
 
-Native player-client checks and remaining acceptance limits:
+## Verification
 
-Compatibility, persistence and recovery impact:
-
-Documentation is in English; existing credits and component license notices are preserved.
+List actual checks, exact source versions and acceptance limits. Update CHANGELOG.
+Preserve original authors, licences and data. Upstream PRs are forbidden.

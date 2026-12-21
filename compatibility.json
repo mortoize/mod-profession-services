@@ -1,13 +1,14 @@
 {
   "module": "mod-profession-services",
-  "version": "0.1.2-RC1",
+  "version": "0.1.3-RC1",
   "apiVersion": 1,
   "schemaVersion": 1,
   "core": {
     "repository": "https://github.com/mortoize/azerothcore-wotlk",
     "branch": "Playerbot",
-    "commit": "712a7f05a02f9fd3d2d635917defb85e0556f677",
-    "integrationBranch": "Playerbot"
+    "commit": "a7c581abe17094ce142482dc04225198b3deb324",
+    "integrationBranch": "Playerbot",
+    "pinMeaning": "minimum integration contract; the complete tested source set is frozen in Deployment"
   },
   "playerbots": {
     "repository": "https://github.com/mortoize/mod-playerbots",
@@ -20,5 +21,6 @@
   "requiresCorePatch": true,
   "realmFirstPolicy": "persisted_exclusion",
   "botsSupported": false,
-  "candidate": false
+  "candidate": false,
+  "validationSource": "mortoize/wotlk-deployment sources.lock.json for the selected release"
 }
